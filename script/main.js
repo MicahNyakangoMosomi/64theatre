@@ -220,4 +220,5 @@ aboutToggle.addEventListener('click', () => {
   aboutToggle.textContent = expanded ? 'See More' : 'See Less';
 });
 
+updateCards();
 updateArrows();
