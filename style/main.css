@@ -27,3 +27,6 @@ body:not(.detail-mode){background:#fff;color:#111}.topbar{background:#fff;border
 @media(max-width:900px){.event-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
 @media(max-width:560px){.event-rail{grid-template-columns:minmax(0,1fr);gap:15px}.event-rail .ticket-card{width:100%;max-width:none}.event-showcase .showcase-heading{margin-bottom:18px}}
 .no-events[hidden]{display:none!important}
+.topbar{position:sticky;top:0;z-index:20}
+.top-actions{align-items:center}.top-actions .about-link,.top-actions .bag{align-self:center}
+.buy-ticket{border:0;box-shadow:none;appearance:none}.buy-ticket:hover{box-shadow:none}

@@ -7,6 +7,10 @@ document.querySelectorAll('.hero-video, .closing-video').forEach(video => {
   video.muted = true;
   video.loop = true;
   video.autoplay = true;
+  video.addEventListener('ended', () => {
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  });
   video.play().catch(() => {});
 });
 
