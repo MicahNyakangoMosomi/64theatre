@@ -1,0 +1,20 @@
+<?php
+require __DIR__ . '/bootstrap.php';
+$email = new PHPMailer\PHPMailer\PHPMailer(true);
+$email->isSMTP();
+$email->Host = hark_setting('SMTP_HOST');
+$email->Port = (int) hark_setting('SMTP_PORT', '587');
+$email->SMTPAuth = true;
+$email->Username = hark_setting('SMTP_USERNAME');
+$email->Password = hark_setting('SMTP_PASSWORD');
+$encryption = strtolower(hark_setting('SMTP_ENCRYPTION', 'tls'));
+if ($encryption === 'ssl') $email->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+elseif ($encryption === 'tls') $email->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+$email->CharSet = 'UTF-8';
+$email->setFrom(hark_setting('SMTP_FROM_EMAIL'), hark_setting('SMTP_FROM_NAME', 'Hark Angel Films'));
+$email->addAddress('felixmaati@harkangel.co.ke');
+$email->Subject = 'Hark Angel sandbox email delivery test';
+$email->Body = 'Sandbox integration test: SMTP delivery is working. No payment was made. This message is a system test.';
+$email->AltBody = $email->Body;
+$email->send();
+echo 'SMTP_DELIVERY=accepted by SMTP server' . PHP_EOL;

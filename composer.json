@@ -1,0 +1,21 @@
+{
+  "name": "hark-angel/ticketing",
+  "description": "Hark Angel event ticket purchasing and M-Pesa integration",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "dompdf/dompdf": "^3.1.6",
+    "endroid/qr-code": "^5.0",
+    "phpmailer/phpmailer": "^7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "HarkAngel\\": "src/"
+    }
+  },
+  "config": {
+    "sort-packages": true,
+    "platform-check": true
+  }
+}

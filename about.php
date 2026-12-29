@@ -13,10 +13,10 @@
 </head>
 <body>
   <header class="about-nav" id="top">
-    <a class="brand" href="index.html" aria-label="Hark Angel Films home"><img src="user/assets/images/logo-2.png" alt="Hark Angel Films"></a>
+    <a class="brand" href="index.php" aria-label="Hark Angel Films home"><img src="user/assets/images/logo-2.png" alt="Hark Angel Films"></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" class="nav-links" aria-label="Main navigation">
-      <a href="index.html">Home</a>
+      <a href="index.php">Home</a>
       <a href="#about" aria-current="page">About Us</a>
       <a href="#services">Our Services</a>
       <a href="#productions">Productions</a>
@@ -100,10 +100,10 @@
       <div class="closing-content"><p class="eyebrow">Based in Eldoret, Kenya</p><h2>HAVE A STORY<br>TO TELL?</h2><a class="button button-light" href="mailto:harkangel5735@gmail.com">Let’s create together <span aria-hidden="true">↗</span></a></div>
       <footer class="about-footer">
         <div class="wrap footer-grid">
-          <div class="footer-company"><a class="footer-brand" href="index.html"><img src="user/assets/images/logo-2.png" alt="Hark Angel Films"></a><p>Bold stories. Clear vision.</p><p class="footer-address">Eldoret, Kenya<br>P.O. Box 1125–30100</p></div>
+          <div class="footer-company"><a class="footer-brand" href="index.php"><img src="user/assets/images/logo-2.png" alt="Hark Angel Films"></a><p>Bold stories. Clear vision.</p><p class="footer-address">Eldoret, Kenya<br>P.O. Box 1125–30100</p></div>
           <div><h2>Company</h2><a href="#about">About Us</a><a href="#productions">Selected Productions</a><a href="#services">Creative Services</a></div>
           <div><h2>Get in touch</h2><a href="mailto:harkangel5735@gmail.com">harkangel5735@gmail.com</a><a href="tel:+254794577041">0794 577 041</a><a href="https://maps.google.com/?q=Eldoret%2C+Kenya" target="_blank" rel="noreferrer">Eldoret, Kenya</a></div>
-          <div><h2>Explore</h2><a href="index.html">Home</a><a href="#contact">Collaboration enquiries</a></div>
+          <div><h2>Explore</h2><a href="index.php">Home</a><a href="#contact">Collaboration enquiries</a></div>
         </div>
         <div class="wrap footer-legal"><span>© 2026 Hark Angel Films. All rights reserved.</span><a href="#top">Back to top ↑</a></div>
       </footer>

@@ -1,0 +1,17 @@
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example
+/vendor/
+
+# Event thumbnails are uploaded at runtime
+/user/assets/uploads/events/*
+!/user/assets/uploads/events/.htaccess
+/user/assets/Thumbnail/*
+!/user/assets/Thumbnail/.htaccess
+
+# Local editor and operating system files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

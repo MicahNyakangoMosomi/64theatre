@@ -66,15 +66,6 @@ const detailPage = document.querySelector('#eventDetail');
 const detailPoster = document.querySelector('#detailPoster');
 const ticketOptions = document.querySelector('#ticketOptions');
 
-function createPosterText(parent, text, tagName) {
-  const node = document.createElement(tagName);
-  text.split('\n').forEach((line, index) => {
-    if (index) node.append(document.createElement('br'));
-    node.append(document.createTextNode(line));
-  });
-  parent.append(node);
-}
-
 function renderSelection() {
   const summary = document.querySelector('#selectionSummary');
   const selected = currentEvent.tickets
@@ -82,10 +73,211 @@ function renderSelection() {
     .filter(ticket => ticket.quantity > 0);
   const count = selected.reduce((total, ticket) => total + ticket.quantity, 0);
   const total = selected.reduce((sum, ticket) => sum + ticket.price * ticket.quantity, 0);
-  summary.hidden = count === 0;
+  summary.hidden = false;
+  document.querySelector('#buySelectedTickets').disabled = count === 0 || checkoutLocked;
   document.querySelector('#selectionCount').textContent = `${count} ${count === 1 ? 'ticket' : 'tickets'} selected`;
   document.querySelector('#selectionBreakdown').textContent = selected.map(ticket => `${ticket.quantity} × ${ticket.name}`).join(' · ');
   document.querySelector('#selectionTotal').textContent = money(total);
+  document.querySelector('#checkoutTotal').textContent = money(total);
+}
+
+const checkoutDialog = document.querySelector('#checkoutDialog');
+const checkoutForm = document.querySelector('#checkoutForm');
+let purchasePollTimer = null;
+let activePurchaseReference = '';
+let checkoutLocked = false;
+let paymentToastTimer = null;
+let lastPaymentToastKey = '';
+
+function showPaymentToast(kind, message, key) {
+  if (lastPaymentToastKey === key) return;
+  lastPaymentToastKey = key;
+  const toast = document.querySelector('#paymentToast');
+  toast.classList.toggle('payment-toast-success', kind === 'success');
+  toast.classList.toggle('payment-toast-failure', kind === 'failure');
+  document.querySelector('#paymentToastIcon').textContent = kind === 'success' ? '✓' : '×';
+  document.querySelector('#paymentToastText').textContent = message;
+  toast.hidden = false;
+  window.clearTimeout(paymentToastTimer);
+  paymentToastTimer = window.setTimeout(() => { toast.hidden = true; }, 3000);
+}
+
+function setCheckoutLocked(locked) {
+  checkoutLocked = locked;
+  const count = Object.values(selectedQuantities).reduce((total, quantity) => total + Number(quantity || 0), 0);
+  document.querySelector('#buySelectedTickets').disabled = locked || count === 0;
+}
+
+document.querySelector('#buySelectedTickets').addEventListener('click', () => {
+  if (checkoutLocked) return;
+  document.querySelector('#checkoutError').hidden = true;
+  document.querySelector('#checkoutStatus').hidden = true;
+  checkoutForm.hidden = false;
+  checkoutDialog.showModal();
+});
+document.querySelector('[data-close-checkout]').addEventListener('click', () => checkoutDialog.close());
+checkoutDialog.addEventListener('click', event => { if (event.target === checkoutDialog) checkoutDialog.close(); });
+
+function showPurchaseStatus(purchase) {
+  if (purchase.reference) sessionStorage.removeItem('harkCheckoutRequestId');
+  document.querySelector('#checkoutStatus').hidden = false;
+  document.querySelector('#checkoutForm').hidden = true;
+  const paymentComplete = purchase.status === 'paid' || purchase.status === 'paid_waiting_receipt';
+  const emailComplete = purchase.emailStatus === 'sent';
+  const failed = purchase.status === 'failed';
+  const paymentStep = document.querySelector('#paymentStep');
+  const emailStep = document.querySelector('#emailStep');
+  paymentStep.classList.toggle('complete', paymentComplete);
+  paymentStep.classList.toggle('failed', failed);
+  emailStep.classList.toggle('complete', emailComplete);
+  document.querySelector('#checkoutStepLine').classList.toggle('complete', paymentComplete);
+  paymentStep.querySelector('.checkout-step-circle').textContent = paymentComplete ? '✓' : (failed ? '×' : '1');
+  emailStep.querySelector('.checkout-step-circle').textContent = emailComplete ? '✓' : '2';
+  paymentStep.querySelector('small').textContent = paymentComplete ? 'Payment confirmed' : (failed ? 'Payment not completed' : 'Waiting for confirmation');
+  emailStep.querySelector('small').textContent = emailComplete ? 'Tickets sent' : (purchase.emailStatus === 'sending' ? 'Sending tickets' : (paymentComplete ? 'Queued to send' : 'Waiting to send'));
+  const statusMessage = paymentComplete && emailComplete ? 'See you at the event!' : (purchase.message || 'Validating your M-Pesa payment.');
+  document.querySelector('#checkoutStatusMessage').textContent = statusMessage;
+  document.querySelector('.checkout-status-message').classList.toggle('checkout-status-failure', failed);
+  document.querySelector('.checkout-status-message').classList.toggle('checkout-status-success', paymentComplete && emailComplete);
+  document.querySelector('#checkoutStatus').dataset.status = purchase.status;
+  setCheckoutLocked(purchase.status !== 'failed');
+  const spinner = document.querySelector('.checkout-spinner');
+  spinner.hidden = purchase.status === 'failed' || (purchase.status === 'paid' && purchase.emailStatus === 'sent');
+  if (purchase.status === 'paid' && purchase.emailStatus === 'sent') {
+    showPaymentToast('success', 'Payment successful. Ticket email sent. See you at the event!', `${purchase.reference}:success`);
+    setCheckoutLocked(false);
+    window.clearTimeout(purchasePollTimer);
+    sessionStorage.removeItem('harkLastPurchaseReference');
+    if (currentEvent) {
+      selectedQuantities = {};
+      renderTicketOptions();
+    }
+  } else if (purchase.status === 'failed') {
+    showPaymentToast('failure', purchase.message || 'M-Pesa payment failed.', `${purchase.reference}:failed`);
+    window.clearTimeout(purchasePollTimer);
+    spinner.hidden = true;
+    sessionStorage.removeItem('harkLastPurchaseReference');
+  }
+}
+
+async function pollPurchase(reference) {
+  if (!reference) return;
+  activePurchaseReference = reference;
+  try {
+    const response = await fetch(`payments/status.php?reference=${encodeURIComponent(reference)}`, { cache: 'no-store' });
+    const purchase = await response.json();
+    if (response.ok) showPurchaseStatus(purchase);
+    else document.querySelector('#checkoutStatusMessage').textContent = purchase.message || 'We are still validating your payment.';
+  } catch {
+    document.querySelector('#checkoutStatusMessage').textContent = 'Connection interrupted. Your payment status is saved; reconnecting to validate it…';
+  }
+  const latestStatus = document.querySelector('#checkoutStatus').dataset.status;
+  const isDone = latestStatus === 'failed' || (latestStatus === 'paid' && document.querySelector('.checkout-spinner').hidden);
+  if (!isDone) purchasePollTimer = window.setTimeout(() => pollPurchase(activePurchaseReference), 5000);
+}
+
+checkoutForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentEvent) return;
+  const selectedTickets = Object.fromEntries(Object.entries(selectedQuantities).filter(([, quantity]) => quantity > 0));
+  if (!Object.keys(selectedTickets).length) return;
+  const submit = document.querySelector('#checkoutSubmit');
+  const error = document.querySelector('#checkoutError');
+  error.hidden = true;
+  submit.disabled = true;
+  submit.textContent = 'Contacting M-Pesa…';
+  setCheckoutLocked(true);
+  let requestId = sessionStorage.getItem('harkCheckoutRequestId');
+  if (!requestId) {
+    requestId = window.crypto?.randomUUID ? window.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+      const random = Math.floor(Math.random() * 16);
+      return (character === 'x' ? random : (random & 3) | 8).toString(16);
+    });
+    sessionStorage.setItem('harkCheckoutRequestId', requestId);
+  }
+  const formData = new FormData(checkoutForm);
+  try {
+    const response = await fetch('payments/initiate.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.PAYMENT_CSRF },
+      body: JSON.stringify({
+        event: currentEvent.id,
+        tickets: selectedTickets,
+        name: formData.get('name'),
+        email: formData.get('email'),
+        phone: formData.get('phone'),
+        requestId,
+      }),
+    });
+    const purchase = await response.json();
+    if (!response.ok) throw new Error(purchase.message || 'Checkout could not be started.');
+    document.querySelector('#checkoutTotal').textContent = money(purchase.amount);
+    sessionStorage.removeItem('harkCheckoutRequestId');
+    sessionStorage.setItem('harkLastPurchaseReference', purchase.reference);
+    checkoutForm.reset();
+    showPurchaseStatus(purchase);
+    if (!['paid', 'failed'].includes(purchase.status) || purchase.emailStatus !== 'sent') pollPurchase(purchase.reference);
+  } catch (checkoutError) {
+    error.textContent = checkoutError instanceof TypeError
+      ? 'Connection interrupted. Refresh this page to recover your saved payment status before trying again.'
+      : checkoutError.message;
+    error.hidden = false;
+    if (checkoutError instanceof TypeError) {
+      checkoutForm.hidden = true;
+      document.querySelector('#checkoutStatus').hidden = false;
+      document.querySelector('.checkout-spinner').hidden = false;
+      document.querySelector('#checkoutStatusMessage').textContent = 'Connection interrupted. Checking the saved M-Pesa request before allowing another payment…';
+      pollSessionPurchase();
+    } else {
+      setCheckoutLocked(false);
+      submit.disabled = false;
+      submit.textContent = 'Send M-Pesa prompt';
+    }
+  }
+});
+
+async function pollSessionPurchase() {
+  try {
+    const response = await fetch('payments/status.php', { cache: 'no-store' });
+    const purchase = await response.json();
+    if (response.ok && purchase.reference) {
+      sessionStorage.setItem('harkLastPurchaseReference', purchase.reference);
+      showPurchaseStatus(purchase);
+      if (purchase.status !== 'failed' && !(purchase.status === 'paid' && purchase.emailStatus === 'sent')) pollPurchase(purchase.reference);
+      return;
+    }
+    if (response.status === 404) {
+      setCheckoutLocked(false);
+      checkoutForm.hidden = false;
+      document.querySelector('#checkoutStatus').hidden = true;
+      document.querySelector('#checkoutError').textContent = 'No payment request was saved. You can try again.';
+      document.querySelector('#checkoutError').hidden = false;
+      document.querySelector('#checkoutSubmit').disabled = false;
+      document.querySelector('#checkoutSubmit').textContent = 'Send M-Pesa prompt';
+      return;
+    }
+  } catch {
+    document.querySelector('#checkoutStatusMessage').textContent = 'Still reconnecting. Your payment request remains locked against duplicate charges.';
+  }
+  purchasePollTimer = window.setTimeout(pollSessionPurchase, 5000);
+}
+
+async function restorePurchaseStatus() {
+  const reference = sessionStorage.getItem('harkLastPurchaseReference');
+  try {
+    const url = reference ? `payments/status.php?reference=${encodeURIComponent(reference)}` : 'payments/status.php';
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) return;
+    const purchase = await response.json();
+    if (!purchase.reference) return;
+    activePurchaseReference = purchase.reference;
+    sessionStorage.setItem('harkLastPurchaseReference', purchase.reference);
+    showPurchaseStatus(purchase);
+    checkoutDialog.showModal();
+    if (purchase.status !== 'failed' && !(purchase.status === 'paid' && purchase.emailStatus === 'sent')) pollPurchase(purchase.reference);
+  } catch {
+    // A later page visit can still recover the purchase from the server session.
+  }
 }
 
 function renderTicketOptions() {
@@ -106,11 +298,22 @@ function renderTicketOptions() {
     description.textContent = ticket.description;
     const prices = document.createElement('p');
     prices.className = 'ticket-prices';
-    const oldPrice = document.createElement('s');
-    oldPrice.textContent = money(ticket.originalPrice);
     const currentPrice = document.createElement('strong');
     currentPrice.textContent = money(ticket.price);
-    prices.append(oldPrice, currentPrice);
+    if (Number(ticket.originalPrice) > Number(ticket.price)) {
+      const oldPrice = document.createElement('s');
+      oldPrice.textContent = money(ticket.originalPrice);
+      prices.append(oldPrice);
+    }
+    prices.append(currentPrice);
+    const availability = document.createElement('p');
+    availability.className = `ticket-availability ticket-state-${ticket.availabilityStatus}`;
+    const remaining = Number(ticket.remaining);
+    const total = Number(ticket.quantityTotal);
+    const showLowStock = total > 0 && remaining > 0 && remaining <= total * 0.1;
+    availability.textContent = ticket.availabilityStatus === 'available' && showLowStock
+      ? `${ticket.availabilityLabel} · Only ${remaining} tickets remaining`
+      : ticket.availabilityLabel;
     const controls = document.createElement('div');
     controls.className = 'quantity-controls';
     const minus = document.createElement('button');
@@ -126,19 +329,21 @@ function renderTicketOptions() {
     plus.className = 'quantity-button plus';
     plus.setAttribute('aria-label', `Add one ${ticket.name}`);
     plus.textContent = '+';
+    const canSelect = ticket.availabilityStatus === 'available' && Number(ticket.remaining) > 0;
+    const maxSelectable = canSelect ? Math.min(Number(ticket.maxQuantity), Number(ticket.remaining)) : 0;
     const updateQuantity = change => {
-      const nextQuantity = Math.max(0, Math.min(ticket.maxQuantity, (selectedQuantities[ticket.id] || 0) + change));
+      const nextQuantity = Math.max(0, Math.min(maxSelectable, (selectedQuantities[ticket.id] || 0) + change));
       selectedQuantities[ticket.id] = nextQuantity;
       quantity.textContent = String(nextQuantity);
       minus.disabled = nextQuantity === 0;
-      plus.disabled = nextQuantity === ticket.maxQuantity;
+      plus.disabled = !canSelect || nextQuantity === maxSelectable;
       renderSelection();
     };
     minus.addEventListener('click', () => updateQuantity(-1));
     plus.addEventListener('click', () => updateQuantity(1));
     updateQuantity(0);
     controls.append(minus, quantity, plus);
-    card.append(heading, description, prices, controls);
+    card.append(heading, description, prices, availability, controls);
     ticketOptions.append(card);
   });
 }
@@ -161,20 +366,19 @@ function openEvent(eventId) {
   document.querySelector('#detailDescription').textContent = eventData.description;
   document.querySelector('#detailDate').textContent = eventData.date;
   document.querySelector('#detailEndDate').textContent = eventData.endDate;
+  document.querySelector('#detailMonth').textContent = eventData.dateMonth;
+  document.querySelector('#detailDay').textContent = eventData.dateDay;
   const venue = document.querySelector('#detailVenueLink');
-  venue.textContent = `${eventData.venue}, ${eventData.address}`;
+  document.querySelector('#detailLocation').textContent = eventData.location;
   venue.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventData.mapQuery)}`;
-  detailPoster.className = `detail-poster poster ${eventData.posterClass}`;
+  detailPoster.className = 'detail-poster poster event-detail-poster';
   detailPoster.replaceChildren();
-  const kicker = document.createElement('span');
-  kicker.className = 'poster-kicker';
-  kicker.textContent = eventData.posterKicker;
-  detailPoster.append(kicker);
-  createPosterText(detailPoster, eventData.posterTitle, 'strong');
-  createPosterText(detailPoster, eventData.posterSubtitle, 'small');
-  const footer = document.createElement('i');
-  footer.textContent = eventData.posterFooter;
-  detailPoster.append(footer);
+  if (eventData.thumbnail) {
+    const thumbnail = document.createElement('img');
+    thumbnail.src = eventData.thumbnail;
+    thumbnail.alt = `${eventData.title} event thumbnail`;
+    detailPoster.append(thumbnail);
+  }
   renderTicketOptions();
   window.scrollTo(0, 0);
 }
@@ -222,3 +426,4 @@ aboutToggle.addEventListener('click', () => {
 
 updateCards();
 updateArrows();
+restorePurchaseStatus();
