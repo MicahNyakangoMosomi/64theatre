@@ -20,25 +20,35 @@ function createProductionGroup(duplicate = false) {
   if (duplicate) group.setAttribute('aria-hidden', 'true');
 
   window.HARK_PRODUCTIONS.forEach((production, index) => {
-    const card = document.createElement('a');
-    card.href = production.videoUrl;
-    card.target = '_blank';
-    card.rel = 'noopener noreferrer';
+    const hasVideo = typeof production.videoUrl === 'string' && /^https?:\/\//i.test(production.videoUrl.trim());
+    const card = document.createElement(hasVideo ? 'a' : 'article');
+    if (hasVideo) {
+      card.href = production.videoUrl.trim();
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+      if (duplicate) card.tabIndex = -1;
+    } else if (!duplicate) {
+      card.tabIndex = 0;
+    }
     card.className = `production-item production-tone-${index % 5}`;
     card.dataset.productionIndex = String(index);
     card.setAttribute('aria-label', `${production.title}, ${production.category}`);
-    if (duplicate) card.tabIndex = -1;
-
-    const image = document.createElement('img');
-    image.src = production.image;
-    image.alt = '';
-    image.loading = 'lazy';
-    image.addEventListener('error', () => card.classList.add('image-unavailable'), { once: true });
 
     const fallback = document.createElement('span');
     fallback.className = 'item-fallback';
     fallback.setAttribute('aria-hidden', 'true');
-    fallback.textContent = production.mark;
+    fallback.textContent = production.mark || production.title.slice(0, 1).toUpperCase();
+
+    if (production.image) {
+      const image = document.createElement('img');
+      image.src = production.image;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => card.classList.add('image-unavailable'), { once: true });
+      card.append(image);
+    } else {
+      card.classList.add('image-unavailable');
+    }
 
     const shade = document.createElement('span');
     shade.className = 'item-shade';
@@ -56,8 +66,20 @@ function createProductionGroup(duplicate = false) {
     description.className = 'item-description';
     description.textContent = production.description;
     caption.append(title, category, description);
+    if (production.note) {
+      const note = document.createElement('span');
+      note.className = 'item-note';
+      note.textContent = production.note;
+      caption.append(note);
+    }
+    if (hasVideo) {
+      const watch = document.createElement('span');
+      watch.className = 'item-watch-link';
+      watch.textContent = 'Watch film ↗';
+      caption.append(watch);
+    }
 
-    card.append(image, fallback, shade, caption);
+    card.append(fallback, shade, caption);
     group.append(card);
   });
 

@@ -99,6 +99,9 @@ $actionOptions = [
     'purchase_confirmed' => 'Confirmed payment',
     'purchase_released' => 'Released payment',
     'ticket_email_retried' => 'Retried ticket email',
+    'production_created' => 'Added film',
+    'production_updated' => 'Edited film',
+    'production_deleted' => 'Deleted film',
 ];
 
 $activeAdminPage = 'admins';

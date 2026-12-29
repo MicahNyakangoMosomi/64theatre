@@ -1,3 +1,38 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/admin/config/database.php';
+
+$productionsData = [];
+try {
+    $prodRows = $pdo->query(
+        "SELECT title, category, mark, description, note, video_url, thumbnail_path
+         FROM productions
+         WHERE status = 'active'
+         ORDER BY sort_order ASC, id DESC"
+    )->fetchAll();
+    foreach ($prodRows as $row) {
+        $title = (string) $row['title'];
+        $mark = trim((string) ($row['mark'] ?? ''));
+        if ($mark === '') {
+            $words = preg_split('/\s+/', trim($title)) ?: [];
+            $mark = count($words) >= 2
+                ? strtoupper(mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1))
+                : strtoupper(mb_substr($title, 0, 1));
+        }
+        $productionsData[] = [
+            'title' => $title,
+            'category' => (string) $row['category'],
+            'image' => (string) ($row['thumbnail_path'] ?? ''),
+            'mark' => $mark,
+            'description' => (string) $row['description'],
+            'videoUrl' => (string) ($row['video_url'] ?? ''),
+            'note' => (string) ($row['note'] ?? ''),
+        ];
+    }
+} catch (Throwable $exception) {
+    error_log('Could not load productions for about.php: ' . $exception->getMessage());
+}
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -9,7 +44,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Archivo+Black&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style/about.css">
+  <link rel="stylesheet" href="style/about.css?v=productions-1">
 </head>
 <body>
   <header class="about-nav" id="top">
@@ -112,7 +147,7 @@
   </main>
   <a class="chat-link" href="https://wa.me/254794577041" aria-label="Chat with Hark Angel Films on WhatsApp" target="_blank" rel="noreferrer"><span aria-hidden="true">◉</span></a>
   <button class="back-top" type="button" aria-label="Back to top">↑</button>
-  <script src="script/production-data.js"></script>
-  <script src="script/about.js"></script>
+  <script>window.HARK_PRODUCTIONS = <?= json_encode($productionsData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>
+  <script src="script/about.js?v=productions-1"></script>
 </body>
 </html>

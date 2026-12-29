@@ -91,6 +91,9 @@ function admin_action_meta(string $action): array
         'purchase_confirmed' => ['label' => 'Confirmed payment', 'tone' => 'green'],
         'purchase_released' => ['label' => 'Released payment', 'tone' => 'amber'],
         'ticket_email_retried' => ['label' => 'Retried ticket email', 'tone' => 'blue'],
+        'production_created' => ['label' => 'Added film', 'tone' => 'green'],
+        'production_updated' => ['label' => 'Edited film', 'tone' => 'blue'],
+        'production_deleted' => ['label' => 'Deleted film', 'tone' => 'red'],
         default => ['label' => ucwords(str_replace('_', ' ', $action)), 'tone' => 'neutral'],
     };
 }

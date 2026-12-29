@@ -10,6 +10,9 @@ $activeAdminPage = $activeAdminPage ?? 'overview';
   <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'add-event' ? 'active' : '' ?>" href="add-event.php"><span>＋</span> Add event</a>
   <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'event-reports' ? 'active' : '' ?>" href="event-reports.php"><span>▤</span> Event reports</a>
   <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'purchases' ? 'active' : '' ?>" href="purchases.php"><span>$</span> Purchases</a>
+  <span class="sidebar-label sidebar-section-label">STORIES IN MOTION</span>
+  <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'productions' ? 'active' : '' ?>" href="productions.php"><span>▶</span> Productions</a>
+  <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'add-production' ? 'active' : '' ?>" href="add-production.php"><span>＋</span> Add film</a>
   <span class="sidebar-label sidebar-section-label">TEAM</span>
   <a class="sidebar-link sidebar-sublink <?= $activeAdminPage === 'admins' ? 'active' : '' ?>" href="admins.php"><span>◉</span> Admins &amp; log</a>
   <div class="sidebar-bottom"><span class="online-dot"></span> Admin workspace <a href="logout.php">Sign out ↗</a></div>

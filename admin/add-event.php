@@ -215,7 +215,7 @@ $activeAdminPage = 'add-event';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style/admin.css">
-  <link rel="stylesheet" href="../style/dashboard.css">
+  <link rel="stylesheet" href="../style/dashboard.css?v=analytics-2">
 </head>
 <body class="admin-app-page">
   <?php require __DIR__ . '/includes/sidebar.php'; ?>
@@ -236,7 +236,10 @@ $activeAdminPage = 'add-event';
         <section class="form-panel"><div class="form-section-heading"><span>02</span><div><h2>Date &amp; venue</h2><p>Set the event schedule and where it happens.</p></div></div>
           <div class="form-grid"><label class="form-field">Event starts<input type="datetime-local" name="starts_at" required value="<?= admin_escape($values['starts_at']) ?>"></label><label class="form-field">Event ends<input type="datetime-local" name="ends_at" required value="<?= admin_escape($values['ends_at']) ?>"></label><label class="form-field">Ticket sales start<input type="datetime-local" name="ticket_sales_start_at" required value="<?= admin_escape($values['ticket_sales_start_at']) ?>"></label><label class="form-field">Ticket sales end<input type="datetime-local" name="ticket_sales_end_at" required value="<?= admin_escape($values['ticket_sales_end_at']) ?>"></label><label class="form-field">Venue name<input name="venue" maxlength="180" required value="<?= admin_escape($values['venue']) ?>" placeholder="Kenya National Theatre"></label><label class="form-field">Address / location<input name="address" maxlength="255" required value="<?= admin_escape($values['address']) ?>" placeholder="Harry Thuku Road, Nairobi"></label></div>
         </section>
-        <section class="form-panel"><div class="form-section-heading"><span>03</span><div><h2>Event thumbnail</h2><p>This image appears on the public event card and event details.</p></div></div><label class="upload-drop"><input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" required><span class="upload-icon">↥</span><b>Choose a thumbnail image</b><small>JPG, PNG or WebP · Maximum 5 MB</small><span class="upload-file-name" data-upload-name>No image selected</span></label></section>
+        <section class="form-panel"><div class="form-section-heading"><span>03</span><div><h2>Event thumbnail</h2><p>This image appears on the public event card (302 × 316 px) and event details page (560 × 580 px).</p></div></div>
+          <div class="upload-dimension-hint" role="note"><b>Recommended size: 1080 × 1120 px</b><span>Near-square portrait (~1:1) · Minimum 600 × 620 px · JPG, PNG or WebP (max 5 MB)</span></div>
+          <label class="upload-drop" data-rec-w="1080" data-rec-h="1120" data-min-w="600" data-min-h="620" data-empty-label="No image selected"><input type="file" name="thumbnail" accept="image/jpeg,image/png,image/webp" required><span class="upload-icon">↥</span><b>Choose a thumbnail image</b><small>Recommended: 1080 × 1120 px (approx. 1:1) · JPG, PNG or WebP · Maximum 5 MB</small><span class="upload-file-name" data-upload-name>No image selected</span></label>
+        </section>
         <section class="form-panel"><div class="form-section-heading"><span>04</span><div><h2>Ticket options</h2><p>Select at least one ticket type and set its amount.</p></div></div>
           <div class="ticket-builder"><div class="ticket-builder-row ticket-builder-regular"><label class="ticket-check"><input type="checkbox" name="regular_ticket" value="1" <?= $regularSelected ? 'checked' : '' ?>><span></span></label><div class="ticket-builder-label"><b>Regular ticket</b><small>Standard event admission</small></div><label class="ticket-amount-field">Amount (KES)<input name="regular_price" type="number" min="1" step="0.01" <?= $regularSelected ? 'required' : 'disabled' ?> value="<?= admin_escape($values['regular_price']) ?>" placeholder="1,500"></label><label class="ticket-amount-field">Available tickets<input name="ticket_quantity[regular]" type="number" min="1" step="1" <?= $regularSelected ? 'required' : 'disabled' ?> value="<?= admin_escape($ticketQuantities['regular']) ?>"></label></div>
             <?php foreach ($ticketTypes as $key => [$name, $description]): ?>
@@ -249,10 +252,8 @@ $activeAdminPage = 'add-event';
       </form>
     </section>
   </main>
+  <script src="../script/admin-upload-preview.js?v=1"></script>
   <script>
-    document.querySelector('.upload-drop input').addEventListener('change', event => {
-      document.querySelector('[data-upload-name]').textContent = event.target.files[0]?.name || 'No image selected';
-    });
     const regularTicketCheckbox = document.querySelector('[name="regular_ticket"]');
     const regularPriceInput = document.querySelector('[name="regular_price"]');
     const regularQuantityInput = document.querySelector('[name="ticket_quantity[regular]"]');
