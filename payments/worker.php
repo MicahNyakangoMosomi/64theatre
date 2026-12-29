@@ -13,7 +13,6 @@ if ((int) $lock !== 1) exit(0);
 
 $once = in_array('--once', $argv, true);
 $mailer = new HarkAngel\Payment\TicketMailer($pdo);
-$mailSettings = ['SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM_EMAIL'];
 $warnedMissingConfig = false;
 $exitCode = 0;
 
@@ -24,11 +23,7 @@ try {
         } catch (Throwable $exception) {
             error_log('Hark Angel payment reconciliation worker check failed: ' . $exception->getMessage());
         }
-        $mailReady = true;
-        foreach ($mailSettings as $setting) {
-            if (hark_setting($setting) === '') $mailReady = false;
-        }
-        if (!$mailReady) {
+        if (!$mailer->isConfigured()) {
             if (!$warnedMissingConfig) {
                 error_log('Hark Angel ticket worker is waiting for SMTP settings in .env.');
                 $warnedMissingConfig = true;

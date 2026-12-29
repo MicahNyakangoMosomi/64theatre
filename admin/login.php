@@ -23,13 +23,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
         $error = 'Enter a valid email and password.';
     } else {
-        $statement = $pdo->prepare('SELECT id, email, password_hash FROM admins WHERE email = :email LIMIT 1');
+        $statement = $pdo->prepare('SELECT id, name, email, password_hash FROM admins WHERE email = :email LIMIT 1');
         $statement->execute(['email' => $email]);
         $admin = $statement->fetch();
 
         if ($admin && password_verify($password, $admin['password_hash'])) {
             session_regenerate_id(true);
             $_SESSION['admin_id'] = (int) $admin['id'];
+            $_SESSION['admin_name'] = (string) ($admin['name'] ?? '');
             $_SESSION['admin_email'] = $admin['email'];
             header('Location: admin-dashboard.php');
             exit;

@@ -24,6 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $delete = $pdo->prepare('DELETE FROM events WHERE id = :id');
             $delete->execute(['id' => $eventId]);
+            admin_log(
+                $pdo,
+                'event_deleted',
+                'event',
+                $eventId,
+                (string) $event['title'],
+                'Venue: ' . (string) $event['venue'] . ' · Date: ' . date('d M Y, h:i A', strtotime((string) $event['starts_at']))
+            );
             $thumbnailPath = (string) ($event['thumbnail_path'] ?? '');
             if (str_starts_with($thumbnailPath, 'user/assets/Thumbnail/') || str_starts_with($thumbnailPath, 'user/assets/uploads/events/')) {
                 $uploadRoot = realpath(dirname(__DIR__) . '/user/assets');

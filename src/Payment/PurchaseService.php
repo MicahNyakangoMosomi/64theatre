@@ -317,7 +317,7 @@ final class PurchaseService
                 return false;
             }
             $itemsQuery = $this->pdo->prepare(
-                'SELECT pi.id AS item_id, pi.event_ticket_id, pi.ticket_name, pi.quantity, e.title AS event_title, e.starts_at, e.id AS event_id, et.quantity_reserved, p.customer_name
+                'SELECT pi.id AS item_id, pi.event_ticket_id, pi.ticket_name, pi.quantity, pi.unit_price, et.ticket_key, e.title AS event_title, e.starts_at, e.id AS event_id, et.quantity_reserved, p.customer_name
                  FROM purchase_items pi JOIN event_tickets et ON et.id = pi.event_ticket_id
                  JOIN events e ON e.id = et.event_id JOIN purchases p ON p.id = pi.purchase_id
                  WHERE pi.purchase_id = :purchase_id ORDER BY et.id FOR UPDATE'
@@ -364,6 +364,32 @@ final class PurchaseService
                         'purchased_at' => $paidAt,
                         'qr_payload' => $qrPayload,
                     ]);
+                }
+            }
+            $ledgerInsert = $this->pdo->prepare(
+                'INSERT IGNORE INTO event_revenue_ledger
+                    (purchase_id, event_id, event_title, event_ticket_id, ticket_key, ticket_name, quantity, unit_price, revenue_amount, mpesa_receipt, recorded_at)
+                 VALUES (:purchase_id, :event_id, :event_title, :event_ticket_id, :ticket_key, :ticket_name, :quantity, :unit_price, :revenue_amount, :mpesa_receipt, :recorded_at)'
+            );
+            foreach ($items as $item) {
+                $qty = (int) $item['quantity'];
+                $unitPrice = (float) $item['unit_price'];
+                try {
+                    $ledgerInsert->execute([
+                        'purchase_id' => $purchaseId,
+                        'event_id' => (int) $item['event_id'],
+                        'event_title' => (string) $item['event_title'],
+                        'event_ticket_id' => (int) $item['event_ticket_id'],
+                        'ticket_key' => (string) ($item['ticket_key'] ?? ''),
+                        'ticket_name' => (string) $item['ticket_name'],
+                        'quantity' => $qty,
+                        'unit_price' => number_format($unitPrice, 2, '.', ''),
+                        'revenue_amount' => number_format(round($qty * $unitPrice, 2), 2, '.', ''),
+                        'mpesa_receipt' => $receipt,
+                        'recorded_at' => $paidAt,
+                    ]);
+                } catch (\PDOException $ledgerException) {
+                    if ($ledgerException->getCode() !== '42S02') throw $ledgerException;
                 }
             }
             $update = $this->pdo->prepare("UPDATE purchases SET status = 'paid', mpesa_receipt = :receipt, paid_at = :paid_at, result_code = '0', result_description = 'Payment completed', email_status = 'queued' WHERE id = :id");
@@ -424,7 +450,7 @@ final class PurchaseService
         $phone = preg_replace('/[\s+()-]/', '', trim($phone)) ?? '';
         if (str_starts_with($phone, '0')) $phone = '254' . substr($phone, 1);
         if (str_starts_with($phone, '7') || str_starts_with($phone, '1')) $phone = '254' . $phone;
-        if (!preg_match('/^254[17]\d{8}$/', $phone)) throw new RuntimeException('Enter a valid Kenyan M-Pesa number, such as 0712 345 678.');
+        if (!preg_match('/^254[17]\d{8}$/', $phone)) throw new RuntimeException('Enter the last 9 digits of your Kenyan M-Pesa number, such as 712345678.');
         return $phone;
     }
 

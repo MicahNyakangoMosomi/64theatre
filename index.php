@@ -102,7 +102,7 @@ unset($publicEvent);
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style/main.css?v=payment-checkout-3">
+  <link rel="stylesheet" href="style/main.css?v=payment-checkout-5">
 </head>
 <body>
   <header class="topbar">
@@ -125,7 +125,7 @@ unset($publicEvent);
         <p class="notice">FILM. STORY. CREATIVE VISION.</p>
         <p class="description" id="description">Hark Angel Films is a film business based in Eldoret, Kenya. We create and share stories through film and visual media.</p>
         <button class="see-more" id="aboutToggle" aria-expanded="false">See More</button>
-        <p class="extra-copy" id="extraCopy" hidden>Get in touch by post at P.O. Box 1125–30100, Eldoret, Kenya.</p>
+        <p class="extra-copy" id="extraCopy" hidden>Get in touch by post at P.O. Box 1125-30100, Eldoret, Kenya.</p>
       </div>
 
       <section class="products" id="products" aria-label="Store products">
@@ -187,11 +187,10 @@ unset($publicEvent);
     <button type="button" class="checkout-close" aria-label="Close checkout" data-close-checkout>×</button>
     <p class="eyebrow">SECURE CHECKOUT</p><h2 id="checkoutTitle">Complete your purchase</h2>
     <p class="checkout-total-label">Total to pay <strong id="checkoutTotal">KES 0.00</strong></p>
-    <?php if (strtolower(hark_setting('MPESA_ENV', 'sandbox')) === 'sandbox'): ?><p class="checkout-sandbox-note">Sandbox mode is active. Daraja requests are simulated and will not send a real payment prompt to your phone. A live prompt requires approved production M-Pesa credentials.</p><?php endif; ?>
     <form id="checkoutForm">
       <label>Ticket holder name<input type="text" name="name" autocomplete="name" maxlength="120" required></label>
       <label>Email for your tickets<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
-      <label>M-Pesa phone number<input type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" maxlength="20" required></label>
+      <label>M-Pesa phone number<span class="phone-input-group"><span class="phone-prefix" aria-hidden="true"><svg class="phone-flag" viewBox="0 0 24 16" width="20" height="14" aria-hidden="true"><rect width="24" height="16" rx="2" fill="#fff"/><rect width="24" height="4.8" fill="#111"/><rect y="5.6" width="24" height="4.8" fill="#bb1b22"/><rect y="11.2" width="24" height="4.8" fill="#0d6e32"/><ellipse cx="12" cy="8" rx="2.6" ry="4.5" fill="#bb1b22" stroke="#111" stroke-width=".6"/><path d="M12 3.2v9.6M10.4 4.4l3.2 7.2M13.6 4.4l-3.2 7.2" stroke="#fff" stroke-width=".65" stroke-linecap="round"/></svg><span>+254</span></span><input type="tel" name="phone" inputmode="numeric" autocomplete="off" placeholder="7xxxxxxxx" pattern="[17][0-9]{8}" minlength="9" maxlength="9" title="Enter the last 9 digits starting with 7 or 1 (e.g. 712345678)" required></span></label>
       <p class="checkout-form-error" id="checkoutError" role="alert" hidden></p>
       <button type="submit" class="checkout-submit" id="checkoutSubmit">Send M-Pesa prompt</button>
     </form>
@@ -224,6 +223,6 @@ unset($publicEvent);
     </div>
   </footer>
   <script>window.EVENT_DATA = <?= json_encode($publicEventData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>; window.PAYMENT_CSRF = <?= json_encode($_SESSION['payment_csrf']) ?>;</script>
-  <script src="script/main.js?v=payment-checkout-3"></script>
+  <script src="script/main.js?v=payment-checkout-5"></script>
 </body>
 </html>

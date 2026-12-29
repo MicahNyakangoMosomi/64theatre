@@ -184,6 +184,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
             }
             $pdo->commit();
+            $ticketSummary = implode(', ', array_map(static fn (array $t): string => $t['name'] . ' (KES ' . number_format((float) $t['price'], 0) . ' × ' . $t['quantity'] . ')', $ticketRows));
+            admin_log(
+                $pdo,
+                'event_created',
+                'event',
+                $eventId,
+                $values['title'],
+                'Venue: ' . $values['venue'] . ' · Date: ' . $startsAt->format('d M Y, h:i A') . ' · Tickets: ' . $ticketSummary
+            );
             header('Location: events.php?created=1');
             exit;
         } catch (Throwable $exception) {

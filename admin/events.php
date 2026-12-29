@@ -6,11 +6,15 @@ $search = trim((string) ($_GET['q'] ?? ''));
 $sql =
     "SELECT e.id, e.title, e.category, e.starts_at, e.ends_at, e.ticket_sales_start_at, e.ticket_sales_end_at,
             e.venue, e.thumbnail_path, e.status,
+            creator.name AS creator_name, creator.email AS creator_email,
+            editor.name AS editor_name, editor.email AS editor_email,
             ticket_summary.from_price, COALESCE(ticket_summary.ticket_types, 0) AS ticket_types,
             COALESCE(ticket_summary.quantity_total, 0) AS quantity_total,
             COALESCE(ticket_summary.quantity_sold, 0) AS quantity_sold,
             COALESCE(ticket_summary.quantity_reserved, 0) AS quantity_reserved
      FROM events e
+     LEFT JOIN admins creator ON creator.id = e.created_by
+     LEFT JOIN admins editor ON editor.id = e.updated_by
      LEFT JOIN (
        SELECT event_id, MIN(price) AS from_price, COUNT(*) AS ticket_types,
               SUM(quantity_total) AS quantity_total, SUM(quantity_sold) AS quantity_sold,
@@ -41,7 +45,7 @@ $activeAdminPage = 'events';
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../style/admin.css">
-  <link rel="stylesheet" href="../style/dashboard.css">
+  <link rel="stylesheet" href="../style/dashboard.css?v=analytics-1">
 </head>
 <body class="admin-app-page">
   <?php require __DIR__ . '/includes/sidebar.php'; ?>
@@ -56,7 +60,7 @@ $activeAdminPage = 'events';
         <div class="events-table-wrap"><table class="events-table"><thead><tr><th>EVENT</th><th>EVENT DATE</th><th>TICKET SALES WINDOW</th><th>VENUE</th><th>TYPES</th><th>FROM</th><th>SOLD / LEFT</th><th>STATUS</th><th></th></tr></thead><tbody>
           <?php foreach ($events as $event): ?>
             <tr>
-              <td><div class="admin-event-name"><img src="../<?= admin_escape((string) ($event['thumbnail_path'] ?: 'user/assets/images/no-item-found.jpeg')) ?>" alt=""><span><b><?= admin_escape((string) $event['title']) ?></b><small><?= admin_escape(ucfirst((string) $event['category'])) ?></small></span></div></td>
+              <td><div class="admin-event-name"><img src="../<?= admin_escape((string) ($event['thumbnail_path'] ?: 'user/assets/images/no-item-found.jpeg')) ?>" alt=""><span><b><?= admin_escape((string) $event['title']) ?></b><small><?= admin_escape(ucfirst((string) $event['category'])) ?><?php if (!empty($event['creator_email'])): ?> · By <?= admin_escape(admin_display_name((string) ($event['creator_name'] ?? ''), (string) $event['creator_email'])) ?><?php endif; ?><?php if (!empty($event['editor_email'])): ?> · Edited by <?= admin_escape(admin_display_name((string) ($event['editor_name'] ?? ''), (string) $event['editor_email'])) ?><?php endif; ?></small></span></div></td>
               <td><?= admin_escape(date('D, d M Y · h:i A', strtotime((string) $event['starts_at']))) ?></td>
               <td><?= admin_escape(date('d M · h:i A', strtotime((string) $event['ticket_sales_start_at']))) ?> – <?= admin_escape(date('d M · h:i A', strtotime((string) $event['ticket_sales_end_at']))) ?></td>
               <td><?= admin_escape((string) $event['venue']) ?></td>
@@ -64,7 +68,7 @@ $activeAdminPage = 'events';
               <td><?= $event['from_price'] !== null ? 'KES ' . number_format((float) $event['from_price'], 2) : '—' ?></td>
               <td><?= (int) $event['quantity_sold'] ?> sold / <?= max(0, (int) $event['quantity_total'] - (int) $event['quantity_sold'] - (int) $event['quantity_reserved']) ?> left</td>
               <td><span class="status-pill">Active</span></td>
-              <td><div class="event-row-actions"><a class="table-edit-link" href="edit-event.php?id=<?= (int) $event['id'] ?>">Edit <span aria-hidden="true">↗</span></a><a class="table-delete-link" data-delete-event="<?= (int) $event['id'] ?>" data-event-title="<?= admin_escape((string) $event['title']) ?>" href="delete-event.php?id=<?= (int) $event['id'] ?>">Delete</a></div></td>
+              <td><div class="event-row-actions"><a class="table-report-link" href="event-reports.php?event=<?= (int) $event['id'] ?>">Report</a><a class="table-edit-link" href="edit-event.php?id=<?= (int) $event['id'] ?>">Edit <span aria-hidden="true">↗</span></a><a class="table-delete-link" data-delete-event="<?= (int) $event['id'] ?>" data-event-title="<?= admin_escape((string) $event['title']) ?>" href="delete-event.php?id=<?= (int) $event['id'] ?>">Delete</a></div></td>
             </tr>
           <?php endforeach; ?>
         </tbody></table></div>

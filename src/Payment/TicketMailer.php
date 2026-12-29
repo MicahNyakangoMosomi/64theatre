@@ -19,6 +19,14 @@ final class TicketMailer
     {
     }
 
+    public function isConfigured(): bool
+    {
+        foreach (['SMTP_HOST', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM_EMAIL'] as $setting) {
+            if (hark_setting($setting) === '') return false;
+        }
+        return true;
+    }
+
     public function queue(string $reference): bool
     {
         $queue = $this->pdo->prepare(
@@ -104,6 +112,7 @@ final class TicketMailer
     {
         $mail = new PHPMailer(true);
         $mail->isSMTP();
+        $mail->Timeout = 15;
         $mail->Host = hark_setting('SMTP_HOST');
         $mail->Port = (int) hark_setting('SMTP_PORT', '587');
         $mail->SMTPAuth = true;

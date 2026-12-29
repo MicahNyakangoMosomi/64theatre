@@ -6,17 +6,20 @@ USE hark_angel;
 
 CREATE TABLE IF NOT EXISTS admins (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(120) NOT NULL DEFAULT '',
   email VARCHAR(254) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY admins_email_unique (email)
+  UNIQUE KEY admins_email_unique (email),
+  CONSTRAINT admins_created_by_fk FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- Password hash generated with PHP password_hash(..., PASSWORD_DEFAULT).
-INSERT INTO admins (email, password_hash)
-VALUES ('felixmaati@harkangel.co.ke', '$2y$10$pW9/DhNPhIj0VRrTrEIGr.3xJ8RtfYFe4V0/4cYOfZqxIfdETekSu')
+INSERT INTO admins (name, email, password_hash)
+VALUES ('Felix Maati', 'felixmaati@harkangel.co.ke', '$2y$10$pW9/DhNPhIj0VRrTrEIGr.3xJ8RtfYFe4V0/4cYOfZqxIfdETekSu')
 ON DUPLICATE KEY UPDATE email = VALUES(email);
 
 CREATE TABLE IF NOT EXISTS events (
@@ -37,12 +40,14 @@ CREATE TABLE IF NOT EXISTS events (
   thumbnail_path VARCHAR(500) DEFAULT NULL,
   status ENUM('active','archived') NOT NULL DEFAULT 'active',
   created_by BIGINT UNSIGNED DEFAULT NULL,
+  updated_by BIGINT UNSIGNED DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY events_slug_unique (slug),
   KEY events_status_starts_at (status, starts_at),
-  CONSTRAINT events_created_by_fk FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL
+  CONSTRAINT events_created_by_fk FOREIGN KEY (created_by) REFERENCES admins(id) ON DELETE SET NULL,
+  CONSTRAINT events_updated_by_fk FOREIGN KEY (updated_by) REFERENCES admins(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS event_tickets (
@@ -64,4 +69,44 @@ CREATE TABLE IF NOT EXISTS event_tickets (
   UNIQUE KEY event_tickets_key_unique (event_id, ticket_key),
   KEY event_tickets_sort (event_id, sort_order),
   CONSTRAINT event_tickets_event_fk FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  admin_id BIGINT UNSIGNED DEFAULT NULL,
+  admin_name VARCHAR(120) NOT NULL DEFAULT '',
+  admin_email VARCHAR(254) NOT NULL,
+  action VARCHAR(60) NOT NULL,
+  entity_type VARCHAR(40) NOT NULL,
+  entity_id BIGINT UNSIGNED DEFAULT NULL,
+  entity_label VARCHAR(200) NOT NULL DEFAULT '',
+  details TEXT DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY audit_admin_id (admin_id),
+  KEY audit_entity (entity_type, entity_id),
+  KEY audit_created_at (created_at),
+  CONSTRAINT admin_audit_logs_admin_fk FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS event_revenue_ledger (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  purchase_id BIGINT UNSIGNED NOT NULL,
+  event_id BIGINT UNSIGNED DEFAULT NULL,
+  event_title VARCHAR(180) NOT NULL,
+  event_ticket_id BIGINT UNSIGNED DEFAULT NULL,
+  ticket_key VARCHAR(50) NOT NULL DEFAULT '',
+  ticket_name VARCHAR(100) NOT NULL,
+  quantity INT UNSIGNED NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  revenue_amount DECIMAL(12,2) NOT NULL,
+  mpesa_receipt VARCHAR(32) NOT NULL DEFAULT '',
+  recorded_at DATETIME NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY revenue_ledger_purchase_ticket_unique (purchase_id, event_ticket_id),
+  KEY revenue_ledger_event_recorded (event_id, recorded_at),
+  KEY revenue_ledger_recorded_at (recorded_at),
+  KEY revenue_ledger_ticket_name (ticket_name),
+  CONSTRAINT revenue_ledger_event_fk FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;

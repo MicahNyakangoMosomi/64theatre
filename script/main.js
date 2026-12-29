@@ -83,6 +83,23 @@ function renderSelection() {
 
 const checkoutDialog = document.querySelector('#checkoutDialog');
 const checkoutForm = document.querySelector('#checkoutForm');
+const checkoutPhoneInput = checkoutForm.querySelector('input[name="phone"]');
+function cleanKenyanPhoneDigits(raw) {
+  let digits = String(raw || '').replace(/\D+/g, '');
+  if (digits.startsWith('254') && digits.length > 9) digits = digits.slice(3);
+  else if (digits.startsWith('0') && digits.length > 9) digits = digits.slice(1);
+  return digits.slice(0, 9);
+}
+checkoutPhoneInput.addEventListener('paste', event => {
+  const pasted = event.clipboardData?.getData('text') ?? '';
+  if (!pasted) return;
+  event.preventDefault();
+  checkoutPhoneInput.value = cleanKenyanPhoneDigits(pasted);
+});
+checkoutPhoneInput.addEventListener('input', () => {
+  const cleaned = cleanKenyanPhoneDigits(checkoutPhoneInput.value);
+  if (checkoutPhoneInput.value !== cleaned) checkoutPhoneInput.value = cleaned;
+});
 let purchasePollTimer = null;
 let activePurchaseReference = '';
 let checkoutLocked = false;
@@ -112,6 +129,9 @@ document.querySelector('#buySelectedTickets').addEventListener('click', () => {
   if (checkoutLocked) return;
   document.querySelector('#checkoutError').hidden = true;
   document.querySelector('#checkoutStatus').hidden = true;
+  const submit = document.querySelector('#checkoutSubmit');
+  submit.disabled = false;
+  submit.textContent = 'Send M-Pesa prompt';
   checkoutForm.hidden = false;
   checkoutDialog.showModal();
 });
@@ -196,6 +216,15 @@ checkoutForm.addEventListener('submit', async event => {
     sessionStorage.setItem('harkCheckoutRequestId', requestId);
   }
   const formData = new FormData(checkoutForm);
+  const localPhone = cleanKenyanPhoneDigits(formData.get('phone'));
+  if (!/^[17]\d{8}$/.test(localPhone)) {
+    error.textContent = 'Enter the last 9 digits of your M-Pesa number starting with 7 or 1 (e.g. 712345678).';
+    error.hidden = false;
+    setCheckoutLocked(false);
+    submit.disabled = false;
+    submit.textContent = 'Send M-Pesa prompt';
+    return;
+  }
   try {
     const response = await fetch('payments/initiate.php', {
       method: 'POST',
@@ -205,7 +234,7 @@ checkoutForm.addEventListener('submit', async event => {
         tickets: selectedTickets,
         name: formData.get('name'),
         email: formData.get('email'),
-        phone: formData.get('phone'),
+        phone: `254${localPhone}`,
         requestId,
       }),
     });

@@ -177,7 +177,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'UPDATE events SET title = :title, category = :category, subtitle = :subtitle, description = :description,
                     starts_at = :starts_at, ends_at = :ends_at, ticket_sales_start_at = :ticket_sales_start_at,
                     ticket_sales_end_at = :ticket_sales_end_at, venue = :venue, address = :address,
-                    map_query = :map_query, thumbnail_path = :thumbnail_path, status = \'active\'
+                    map_query = :map_query, thumbnail_path = :thumbnail_path, status = \'active\', updated_by = :updated_by
                  WHERE id = :id'
             );
             $updateEvent->execute([
@@ -186,7 +186,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'ends_at' => $endsAt->format('Y-m-d H:i:s'), 'venue' => $values['venue'], 'address' => $values['address'],
                 'ticket_sales_start_at' => $ticketSalesStart->format('Y-m-d H:i:s'),
                 'ticket_sales_end_at' => $ticketSalesEnd->format('Y-m-d H:i:s'),
-                'map_query' => $mapQuery, 'thumbnail_path' => $relativeThumbnail ?: null, 'id' => $eventId,
+                'map_query' => $mapQuery, 'thumbnail_path' => $relativeThumbnail ?: null,
+                'updated_by' => (int) $_SESSION['admin_id'], 'id' => $eventId,
             ]);
             $selectedKeyLookup = array_fill_keys($selectedTicketKeys, true);
             $removeTicket = $pdo->prepare('DELETE FROM event_tickets WHERE id = :id AND event_id = :event_id');
@@ -239,6 +240,36 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
             }
             $pdo->commit();
+            $changes = [];
+            if ($values['title'] !== (string) $event['title']) $changes[] = 'title';
+            if ($values['category'] !== (string) $event['category']) $changes[] = 'category';
+            if ($values['subtitle'] !== (string) $event['subtitle']) $changes[] = 'subtitle';
+            if ($values['description'] !== (string) $event['description']) $changes[] = 'description';
+            if ($startsAt->format('Y-m-d H:i:s') !== (string) $event['starts_at'] || $endsAt->format('Y-m-d H:i:s') !== (string) $event['ends_at']) $changes[] = 'schedule';
+            if ($ticketSalesStart->format('Y-m-d H:i:s') !== (string) $event['ticket_sales_start_at'] || $ticketSalesEnd->format('Y-m-d H:i:s') !== (string) $event['ticket_sales_end_at']) $changes[] = 'sales window';
+            if ($values['venue'] !== (string) $event['venue'] || $values['address'] !== (string) $event['address']) $changes[] = 'venue/location';
+            if ($hasNewThumbnail) $changes[] = 'thumbnail';
+            $ticketChangeNotes = [];
+            $newKeys = [];
+            foreach ($ticketRows as $ticket) {
+                $tk = (string) $ticket['key'];
+                $newKeys[$tk] = true;
+                if (!isset($storedByKey[$tk])) {
+                    $ticketChangeNotes[] = 'added ' . $ticket['name'];
+                } else {
+                    if (abs((float) $ticket['price'] - (float) $storedByKey[$tk]['price']) > 0.001) {
+                        $ticketChangeNotes[] = $ticket['name'] . ' price KES ' . number_format((float) $storedByKey[$tk]['price'], 0) . '→' . number_format((float) $ticket['price'], 0);
+                    }
+                    if ((int) $ticket['quantity'] !== (int) $storedByKey[$tk]['quantity_total']) {
+                        $ticketChangeNotes[] = $ticket['name'] . ' stock ' . (int) $storedByKey[$tk]['quantity_total'] . '→' . (int) $ticket['quantity'];
+                    }
+                }
+            }
+            foreach ($storedByKey as $tk => $storedTicket) {
+                if (!isset($newKeys[$tk])) $ticketChangeNotes[] = 'removed ' . $storedTicket['name'];
+            }
+            $allNotes = array_merge($changes ? ['Updated: ' . implode(', ', $changes)] : [], $ticketChangeNotes);
+            admin_log($pdo, 'event_updated', 'event', $eventId, $values['title'], $allNotes ? implode(' · ', $allNotes) : 'Saved event details');
             if ($targetPath && $event['thumbnail_path']) {
                 $oldRelativePath = (string) $event['thumbnail_path'];
                 if (str_starts_with($oldRelativePath, 'user/assets/Thumbnail/') || str_starts_with($oldRelativePath, 'user/assets/uploads/events/')) {
